@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 #include "dme.hpp"
+#include "fallback.hpp"
 
 #include <errno.h>
 #include <math.h>
@@ -361,6 +362,8 @@ public:
         typedef nbt::app::Diag D;
         const D::Status s = diag_->request(ecu, req, n, answer, 512, answer_size, kRequestTimeoutMs);
         const char *why = s == D::kRefused   ? "not in this package's diagnostics policy"
+                          : s == D::kNoRoute && diag_->last_via() == D::kViaMost
+                              ? "MOST tunnel did not reach this unit"
                           : s == D::kNoRoute ? "NBT Manager reaches no gateway"
                           : s == D::kBusy    ? "another tester holds the gateway"
                                              : "NBT Manager's diagnostics failed";
@@ -474,11 +477,16 @@ public:
         } else if (!connect(fixed_gateway, extra, diag_port)) {
             return;
         }
-        const bool ok = identify() && plan() && poll();
+        bool lost = false;
+        const bool identified = identify(&lost);
+        const bool ok = identified && plan() && poll();
         clear_batches(true);
         batch_total_ = 0;
         link_.close();
         store_->drop(kDme);
+        if (manager_ && lost && wanted() && path_ == DmeStatus::kPathMost) {
+            read_independent();
+        }
         if (!ok && !stopping()) {
             pause(2000);
         }
@@ -609,13 +617,36 @@ private:
         state(DmeStatus::kWaiting, what);
     }
 
-    bool identify() {
+    Fallback fallback_;
+    void read_independent() {
+        const int i = fallback_.take(defs_, now_ms());
+        if (i < 0) return;
+        const Definition &head = defs_.defs[i];
+        size_t n = 0;
+        uint8_t record[512], nrc = 0;
+        if (read(head.ecu, head.did, record, &n, &nrc) != HsfzLink::kOk ||
+            nrc || !n || !wanted()) return;
+        const uint64_t acquired = now_ms();
+        bool wheels = false;
+        for (int j = 0; j < defs_.count; ++j) {
+            const Definition &d = defs_.defs[j];
+            if (!Fallback::matches(d, head) || (d.length && n != d.length)) continue;
+            float value = 0;
+            if (!definition_value(d, record, n, &value)) continue;
+            store_->set(d.channel, value, kDme, acquired);
+            wheels = wheels || (d.channel >= kWheelFL && d.channel <= kWheelRR);
+        }
+        if (wheels) derive_slip(store_, kDme, acquired);
+    }
+
+    bool identify(bool *lost) {
         state(DmeStatus::kIdentifying);
         uint8_t record[512], nrc = 0;
         size_t n = 0;
         // The diagnostic index BMW's tools identify the DME by.
         HsfzLink::Result r = read(kDmeAddress, 0xF150, record, &n, &nrc);
         if (r != HsfzLink::kOk) {
+            *lost = r == HsfzLink::kTimeout || no_route_;
             broken(r, "identification");
             return false;
         }

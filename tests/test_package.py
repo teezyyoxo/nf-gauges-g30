@@ -43,9 +43,9 @@ class PackageTest(unittest.TestCase):
             subprocess.run(["make", "-s", "-C", str(ROOT), "package", f"BUILD_DIR={tmp}",
                             f"PACKAGE_INPUT={binary}", f"APP_KEY={key}", f"NBT_MGR_DIR={MGR_DIR}",
                             "APP_VERSION=0.1.0", "APP_SEQ=1000"], check=True, capture_output=True)
-            out = subprocess.run([str(verify), str(tmp / "gauges-0.1.0.nbt"), str(public), "gauges",
+            out = subprocess.run([str(verify), str(tmp / "gauges-0.1.0.nbt"), str(public), "tg-gauges",
                                   "nbt_6.5_armv7"], check=True, capture_output=True, text=True).stdout
-            self.assertIn("app=gauges\n", out)
+            self.assertIn("app=tg-gauges\n", out)
             self.assertIn("bridge=1.10\n", out)
             self.assertIn("bridge-diag=12:read,13:read,18:read,19:read,29:read\n", out)
             self.assertIn("bridge-uses=show,controller\n", out)

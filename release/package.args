@@ -10,7 +10,7 @@
 # and DSC (`diag`; without it, its own tester connection to the gateway), and a
 # page in the phone app (`companion`: src/phone_page.cpp).
 --app
-gauges
+tg-gauges
 --compat
 nbt_6.5_armv7
 --bridge
@@ -56,9 +56,9 @@ iDrive's own car data fills in what the DME does not give.
 Do not interact with it while driving.
 --text=
 --text
-Source, licences and notices: https://github.com/NBTFoundry/nf-gauges
+Source, licences and notices: https://github.com/teezyyoxo/nf-gauges-g30
 
 --icon
 release/icon.png
 --name
-Gauges
+Gauges Dev
