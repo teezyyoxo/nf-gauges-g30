@@ -4,7 +4,7 @@
 </p>
 
 <p align="center">
-  <a href="CHANGELOG.md"><img src="docs/status.svg" alt="Preview 0.1.0 · NBT Evo · Bridge 1.10 · MPL-2.0" width="491" /></a>
+  <a href="CHANGELOG.md"><img src="docs/status.svg" alt="Preview 0.1.1 · NBT Evo · Bridge 1.10 · MPL-2.0" width="491" /></a>
 </p>
 
 <p align="center">
@@ -39,13 +39,17 @@
 
 Turn or tilt the controller to change pages. Push to reset peaks and curves. Press **BACK** to exit. In settings, choose metric or imperial, set the boost scale and select lambda or air-fuel ratio.
 
+## Transmission
+
+On supported 8-speed automatics, **Gearbox oil** uses the built-in read `18 DA12` from [Gauges 0.19.0](https://github.com/NBTFoundry/nf-gauges/tree/752836026436abde7073ce45859ffd5ed4299f11). A missing or invalid reply leaves the value blank. Look for `dme: 18 da12` in the log.
+
 ## When identification times out
 
 The **Connection** page can show both **DME did not answer** and **iDrive car data receiving**. Those readings travel through different paths. Select Car data to review just the signals that iDrive supplies.
 
-When engine identification times out or has no route over Manager’s MOST link, Gauges tries one independent built-in read at most every six seconds. It rotates through wheel speeds, the gear selector and the shift program. Each requires a valid reply. A wheel-speed reply cannot supply missing boost.
+When engine identification times out or has no route over Manager’s MOST link, Gauges tries one independent built-in read at most every six seconds. It rotates through wheel speeds, the gear selector, the shift program and gearbox oil temperature. Each requires a valid reply. A wheel-speed reply cannot supply missing boost.
 
-Custom [definition files](https://github.com/NBTFoundry/nf-gauges/blob/e99b5a01fb2ed5f9595c610af951bc3c8e4b1fb7/README.md#definition-files) continue to take precedence over the corresponding built-in groups.
+Custom [definition files](https://github.com/NBTFoundry/nf-gauges/blob/752836026436abde7073ce45859ffd5ed4299f11/README.md#definition-files) continue to take precedence over the corresponding built-in groups.
 
 ## Build
 
@@ -56,7 +60,7 @@ bash tests/preview.sh
 make host test
 ```
 
-For the head unit, run `make -C ../sdk toolchain` once, then `make qnx qnx-check`. Signing is a separate step. See the [original build and usage notes](https://github.com/NBTFoundry/nf-gauges/blob/e99b5a01fb2ed5f9595c610af951bc3c8e4b1fb7/README.md) for additional dependencies and background.
+For the head unit, run `make -C ../sdk toolchain` once, then `make qnx qnx-check`. Signing is a separate step. See the [original build and usage notes](https://github.com/NBTFoundry/nf-gauges/blob/752836026436abde7073ce45859ffd5ed4299f11/README.md) for additional dependencies and background.
 
 ## Roadmap
 

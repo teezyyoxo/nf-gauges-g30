@@ -22,7 +22,7 @@ OBJ_DIR := $(BUILD_DIR)/obj
 GEN_DIR := $(BUILD_DIR)/gen
 
 APP_VERSION ?= $(strip $(shell cat VERSION))
-APP_SEQ ?= 1000
+APP_SEQ ?= 1001
 APP_KEY ?=
 NBT_SDK_DIR ?= ../sdk
 NBT_MGR_DIR ?= ../manager
