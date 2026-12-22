@@ -14,6 +14,7 @@
 
 <p align="center">
   <a href="#choose-a-source">Choose a source</a> &nbsp;·&nbsp;
+  <a href="#screenshots">Screenshots</a> &nbsp;·&nbsp;
   <a href="#build">Build</a> &nbsp;·&nbsp;
   <a href="#roadmap">Roadmap</a> &nbsp;·&nbsp;
   <a href="CHANGELOG.md">Changelog</a>
@@ -24,12 +25,6 @@
 
 ## Choose a source
 
-<p align="center">
-  <img src="docs/screens/engine.webp" alt="Engine instruments" width="49%" />
-  <img src="docs/screens/connection.webp" alt="Connection status" width="49%" />
-  <br /><sub>Upstream simulator previews</sub>
-</p>
-
 | Setting | Where readings come from |
 | --- | --- |
 | **Automatic** | Engine diagnostics first, with iDrive car data filling supported gaps |
@@ -38,6 +33,18 @@
 | **Demo** | Simulated readings for a desktop or parked preview |
 
 Turn or tilt the controller to change pages. Push to reset peaks and curves. Press **BACK** to exit. In settings, choose metric or imperial, set the boost scale and select lambda or air-fuel ratio.
+
+## Screenshots
+
+These 0.1.2 screenshots use **Demo** as the data source. The Connection page shows the selected source, request counts and iDrive data status. Its control hints are centered along the bottom.
+
+**Connection**
+
+![Demo connection page with centered page, reset and close controls](docs/screens/connection-g30.png)
+
+**Engine**
+
+![Demo boost, lambda and timing instruments](docs/screens/engine-g30.png)
 
 ## Transmission
 

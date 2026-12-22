@@ -5,7 +5,14 @@ This fork tracks its own [VERSION](VERSION). The development packages use [`tg-g
 
 ## 0.1.2 · December 22, 2026
 
-- Center controller hints on the connection page.
+- Centered the page, reset and close hints on the Connection screen.
+- Retained the [engine instruments](docs/screens/engine-g30.png) and the existing G30 fallback reads.
+
+![Demo connection page with centered page, reset and close controls](docs/screens/connection-g30.png)
+
+[View all screenshots](README.md#screenshots) · Developer preview 0.1.2 · Sequence 1002
+
+Desktop simulation. In-car testing is pending.
 
 ## 0.1.1 · December 22, 2026
 
