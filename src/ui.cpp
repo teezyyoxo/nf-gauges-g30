@@ -1648,8 +1648,8 @@ void update_transmission(const UiInput &in) {
 void build_info(lv_obj_t *page) {
     lv_obj_t *hint = label(page, g.fonts.tiny, g.c.dim, tr(T_HINT));
     lv_obj_set_style_text_letter_space(hint, 1, 0);
-    fit(hint, g.width - 4 * g.pad, LV_TEXT_ALIGN_RIGHT);
-    lv_obj_align(hint, LV_ALIGN_BOTTOM_RIGHT, -g.pad * 2, -g.pad);
+    fit(hint, g.width - 4 * g.pad, LV_TEXT_ALIGN_CENTER);
+    lv_obj_align(hint, LV_ALIGN_BOTTOM_MID, 0, -g.pad);
     const int content = g.height - g.bar_h;
     g.info = label(page, g.fonts.small, g.c.text, "");
     lv_obj_set_style_text_line_space(g.info, g.height / 160, 0);

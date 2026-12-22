@@ -3,6 +3,10 @@
 
 This fork tracks its own [VERSION](VERSION). The development packages use [`tg-gauges`](release/package.args) to keep catalog installations separate.
 
+## 0.1.2 · December 22, 2026
+
+- Center controller hints on the connection page.
+
 ## 0.1.1 · December 22, 2026
 
 Integrated [Gauges 0.19.0](https://github.com/NBTFoundry/nf-gauges/tree/752836026436abde7073ce45859ffd5ed4299f11), including 8-speed automatic gearbox oil temperature, updated translations and tests. The G30 fallback now includes gearbox oil in the same six-second rotation. A custom temperature definition keeps priority.
