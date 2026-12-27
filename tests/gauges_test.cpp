@@ -4,6 +4,10 @@
 // iDrive's JSON, wheel slip, the particulate filter's values, a diesel's
 // gauges.
 #include <math.h>
+#include <sys/socket.h>
+#include <fcntl.h>
+#include "hud.hpp"
+#include "nbt/app/clock.hpp"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -693,9 +697,9 @@ void test_diesel_gauges() {
     CHECK_NEAR(lo, 0.7, 1e-6);
     CHECK_NEAR(hi, 1.3, 1e-6);
     channel_range(kLambda, true, &lo, &hi);
-    CHECK(lo == 1.0f && hi == 4.0f);
+    CHECK(lo == 1.0f && hi == 10.0f);
     channel_range(kLambdaTarget, true, &lo, &hi);
-    CHECK(lo == 1.0f && hi == 4.0f);
+    CHECK(lo == 1.0f && hi == 10.0f);
     channel_range(kBoost, true, &lo, &hi);
     CHECK(lo == channel_info(kBoost).min && hi == channel_info(kBoost).max);
 }
@@ -927,6 +931,30 @@ void test_wheels() {
     CHECK(definitions_add_built_in(set) == 6 && set->count == 7 && set->defs[6].channel == kShiftProgram);
     const uint8_t zero_raw[] = {0x00};
     CHECK(definition_value(set->defs[0], zero_raw, 1, &g) && g == -40); // no limits
+    // A DDE known by its diagnostic index: its own boost target (absolute, less
+    // the outside air's), filter inlet, distance since and between
+    // regenerations; what a file gives left out.
+    const uint8_t g31[] = {0x0F, 0x1F, 0xE8}, f10[] = {0x0F, 0x17, 0xB8}, b58[] = {0x0F, 0x24, 0x28};
+    memset(set, 0, sizeof(*set));
+    CHECK(definitions_add_dde(set, b58, 3) == 0 && definitions_add_dde(set, g31, 2) == 0 && !set->count);
+    CHECK(dde_outlet_sensor(g31, 3) && !dde_outlet_sensor(f10, 3) && !dde_outlet_sensor(b58, 3));
+    CHECK(definitions_add_dde(set, f10, 3) == 4);
+    memset(set, 0, sizeof(*set));
+    const char own_target[] = "boost_target_abs,,,12,4AB0,1,u16,1,256,0,,\n";
+    CHECK(definitions_parse(set, "dde.csv", own_target, sizeof(own_target) - 1) == 1);
+    CHECK(definitions_add_dde(set, g31, 3) == 3 && set->count == 4 && set->defs[1].channel == kDpfInTemp);
+    memset(set, 0, sizeof(*set));
+    CHECK(definitions_add_dde(set, g31, 3) == 4);
+    const uint8_t target[] = {0x4C, 0xCD}, off[] = {0x00, 0x00}, inlet[] = {0x35, 0x12};
+    const uint8_t since[] = {0x00, 0x03, 0x3D, 0xB0}, between[] = {0x01, 0xAF};
+    CHECK(set->defs[0].minus_baro && set->defs[0].fast && set->defs[0].built_in && set->defs[0].ecu == 0x12);
+    CHECK(definition_value(set->defs[0], target, 2, &g) && fabsf(g - 180.0f) < 0.01f);
+    CHECK(!definition_value(set->defs[0], off, 2, &g));
+    CHECK(definition_value(set->defs[1], inlet, 2, &g) && fabsf(g - 375.0f) < 0.1f);
+    CHECK(!definition_value(set->defs[1], off, 2, &g)); // the scale's end: no sensor
+    CHECK(definition_value(set->defs[2], since, 4, &g) && fabsf(g - 212.4f) < 0.01f);
+    CHECK(definition_value(set->defs[3], between, 2, &g) && g == 431);
+    CHECK(!definition_value(set->defs[3], off, 2, &g)); // none yet
     // A file's shift program: the gearbox's two left out, the wheels and oil added.
     memset(set, 0, sizeof(*set));
     const char gearbox[] = "shift_program,,,18,4423,1,u16,1,1,0,,\n";
@@ -1137,14 +1165,14 @@ void test_dyno() {
     r.at_ms = q.at_ms = 10000;
     r.value = 3000;
     q.value = 600;
-    CHECK(!dyno.record(r, q, 10000));
+    CHECK(dyno.record(r, q, 10000));
     r.at_ms = q.at_ms = 10040;
     r.value = 3200;
     CHECK(dyno.record(r, q, 10040)); // 3000-3200 at 600 Nm
     r.at_ms = q.at_ms = 10080;
     r.value = 6000;
     q.value = 300;
-    CHECK(!dyno.record(r, q, 10080)); // halved: not joined
+    CHECK(dyno.record(r, q, 10080)); // halved: not joined
     r.at_ms = q.at_ms = 10120;
     r.value = 6100;
     CHECK(dyno.record(r, q, 10120)); // 6000-6100 at 300 Nm
@@ -1157,9 +1185,32 @@ void test_dyno() {
     CHECK(!dyno.record(r, q, 10140));
     dyno.reset();
     CHECK(dyno.peaks(false).torque_rpm == 0 && dyno.torque(0) < 0);
+    // Sparse samples, including an odd hundred, and a steady engine.
+    r.at_ms = q.at_ms = 12000;
+    r.value = 1403;
+    CHECK(dyno.record(r, q, 12000));
+    r.at_ms = q.at_ms = 13000;
+    r.value = 1470;
+    CHECK(dyno.record(r, q, 13000));
+    CHECK(dyno.torque(4) == 300 && dyno.torque(5) == 300 && dyno.torque(6) < 0);
+    r.at_ms = q.at_ms = 13100;
+    q.value = 310;
+    CHECK(dyno.record(r, q, 13100) && dyno.torque(5) == 310);
+    CHECK_NEAR(dyno.peaks(false).power, engine_power(310, 1470, false), 0.01f);
+    CHECK(dyno.peaks(false).power_rpm == 1470);
+    r.at_ms = q.at_ms = 15000;
+    r.value = 1500;
+    q.value = 200;
+    CHECK(dyno.record(r, q, 15000) && dyno.torque(5) == 200);
+    CHECK(dyno.peaks(false).torque == 310 && dyno.peaks(false).power_rpm == 1470);
 }
 
 void test_torque_history() {
+    // A little overrun should not reserve half the plot for a full minute.
+    CHECK_NEAR(history_depth(-12, -4, 400, 100), 0.2, 1e-6);
+    CHECK_NEAR(history_depth(-12, -32, 400, 100), 0.4, 1e-6);
+    CHECK_NEAR(history_depth(-330, -10, 400, 100), 1, 1e-6);
+    CHECK_NEAR(history_depth(0, 0, 400, 100), 0, 1e-6);
     TorqueHistory history = {};
     Sample rpm = {}, torque = {};
     rpm.valid = torque.valid = true;
@@ -1272,6 +1323,14 @@ void test_phone_page() {
     // A diesel without a catalyst temperature: the exhaust gas in its place
     // on TEMPERATURES, not on MORE; with one, the exhaust on MORE.
     CHECK(page_channels(Ui::kTemperatures, false, samples, out, 16) == 6 && out[5] == kCatalyst);
+    // Without a charge air temperature, the gearbox's oil in its place.
+    CHECK(temperatures_fourth(samples) == kChargeAir);
+    samples[kGearboxTemp].valid = true;
+    CHECK(page_channels(Ui::kTemperatures, false, samples, out, 16) == 6 && out[3] == kGearboxTemp &&
+          out[4] == kAmbient);
+    samples[kChargeAir].valid = true;
+    CHECK(page_channels(Ui::kTemperatures, false, samples, out, 16) == 6 && out[3] == kChargeAir);
+    samples[kGearboxTemp].valid = samples[kChargeAir].valid = false;
     samples[kExhaust].valid = samples[kEgr].valid = samples[kNox].valid = true;
     CHECK(temperatures_last(samples) == kExhaust);
     CHECK(page_channels(Ui::kTemperatures, false, samples, out, 16) == 6 && out[5] == kExhaust);
@@ -1340,7 +1399,39 @@ void test_phone_page() {
     CHECK(!strcmp(channel_name(kNox), "NOX") && !strcmp(unit_text(kNox, metric), "ppm"));
 }
 
+static void test_hud() {
+    HeadUp hud;
+    int sockets[2];
+    CHECK(!socketpair(AF_UNIX, SOCK_DGRAM, 0, sockets));
+    for (int fd : sockets) CHECK(!fcntl(fd, F_SETFL, O_NONBLOCK));
+    hud.init(sockets[0]);
+    nbt_hud_frame f = nbt_hud_make(NBT_HUD_FEATURES, nbt::app::monotonic_ms(), 0, 7);
+    CHECK(send(sockets[1], &f, sizeof(f), 0) == sizeof(f));
+    Store store;
+    Sample samples[kChannelCount];
+    store.set(kGear, 3, kDemo, 1000);
+    store.set(kRpm, 3200, kDemo, 1000);
+    store.snapshot(samples);
+    hud.update(samples, 1000, true);
+    CHECK(recv(sockets[1], &f, sizeof(f), 0) < 0);
+    store.set(kGear, -1, kCarData, 1200);
+    store.set(kRpm, 1500, kDme, 1200);
+    store.snapshot(samples);
+    hud.update(samples, 1300, false);
+    CHECK(recv(sockets[1], &f, sizeof(f), 0) < 0);
+    hud.update(samples, 1400, true);
+    CHECK(recv(sockets[1], &f, sizeof(f), 0) == sizeof(f));
+    CHECK(f.kind == NBT_HUD_DRIVE && nbt_hud_number(f) == 1500 && f.detail == 2);
+    hud.update(samples, 1500, true);
+    CHECK(recv(sockets[1], &f, sizeof(f), 0) < 0);
+    hud.update(samples, 2300, true);
+    CHECK(recv(sockets[1], &f, sizeof(f), 0) == sizeof(f) && f.kind == NBT_HUD_CLEAR);
+    close(sockets[0]);
+    close(sockets[1]);
+}
+
 int main() {
+    test_hud();
     test_hsfz_frames();
     test_hsfz_ident();
     test_addresses();

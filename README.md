@@ -4,7 +4,7 @@
 </p>
 
 <p align="center">
-  <a href="CHANGELOG.md"><img src="docs/status.svg" alt="Preview 0.1.2 · NBT Evo · Bridge 1.10 · MPL-2.0" width="491" /></a>
+  <a href="CHANGELOG.md"><img src="docs/status.svg" alt="Preview 0.2.0 · NBT Evo · Bridge 1.26 · MPL-2.0" width="491" /></a>
 </p>
 
 <p align="center">
@@ -15,13 +15,24 @@
 <p align="center">
   <a href="#choose-a-source">Choose a source</a> &nbsp;·&nbsp;
   <a href="#screenshots">Screenshots</a> &nbsp;·&nbsp;
+  <a href="#update-to-020">Update</a> &nbsp;·&nbsp;
   <a href="#build">Build</a> &nbsp;·&nbsp;
   <a href="#roadmap">Roadmap</a> &nbsp;·&nbsp;
   <a href="CHANGELOG.md">Changelog</a>
 </p>
 
 > [!IMPORTANT]
-> **Developer preview.** This fork uses [`tg-gauges`](release/package.args) and appears as **Gauges Dev**. No signed build has been published. Modifying the head unit can disable it and require professional recovery. Read the [disclaimer](DISCLAIMER.md) before testing. Use the controls only while parked.
+> **Developer preview.** This fork uses [`tg-gauges`](release/package.args) and appears as **Gauges Dev**. Modifying the head unit can disable it and require professional recovery. Read the [disclaimer](DISCLAIMER.md) before testing. Use the controls only while parked.
+
+## Update to 0.2.0
+
+On NBT Evo, **NBT Manager 0.54.0 or later** must provide bridge 1.26 and the module runner. Use **0.57.0 or later** for iDrive favourites on keys 1–8. After updating Manager, the keys take effect at the next head-unit start. Manager 0.56.0 added the six new interface languages.
+
+Gauges restores the last page and the Transmission graph mode. The RPM graph now plots sparse samples. Temperatures shows gearbox oil when charge-air temperature is missing. Compatible diesels also get boost target and additional particulate filter readings.
+
+**RPM and gear in HUD** starts off. On a compatible G30, select the G30 profile under **Manager → Settings → Display → HUD / KOMBI** before enabling it while parked. A 6WB cluster needs Manager 0.55.0 or later. Manager may show a car-command permission for this display feature. Navigation takes priority and Demo never sends instrument readings to the HUD.
+
+Use the existing developer key to sign sequence **2000**. In NBT Manager, import `tg-gauges-0.2.0.nbt` and update **Gauges Dev**. Keep the catalog app separate. [Read the changes](CHANGELOG.md).
 
 ## Choose a source
 
@@ -56,18 +67,17 @@ The **Connection** page can show both **DME did not answer** and **iDrive car da
 
 When engine identification times out or has no route over Manager’s MOST link, Gauges tries one independent built-in read at most every six seconds. It rotates through wheel speeds, the gear selector, the shift program and gearbox oil temperature. Each requires a valid reply. A wheel-speed reply cannot supply missing boost.
 
-Custom [definition files](https://github.com/NBTFoundry/nf-gauges/blob/752836026436abde7073ce45859ffd5ed4299f11/README.md#definition-files) continue to take precedence over the corresponding built-in groups.
+Custom [definition files](https://github.com/NBTFoundry/nf-gauges/blob/a85efaa2f28bcac911f5dc56456fb3bef8ee4e35/README.md#definition-files) continue to take precedence over the corresponding built-in groups.
 
 ## Build
 
-Use the [pinned SDK](https://github.com/NBTFoundry/sdk/tree/f741f167e8e1702ae44a6362c2d3ca4f724759ef) in `../sdk` with its submodules. The full Linux build needs Python 3, GCC and the X11, EGL and GLES development headers. The first command runs the focused regression tests without a car.
+Use the [pinned SDK](https://github.com/NBTFoundry/sdk/tree/31935a93d7effbf64eeba9137365cddc5d7aaf60) in `../sdk` with its submodules. The full Linux build needs Python 3, GCC and the X11, EGL and GLES development headers. The test target includes the G30 regression checks. To run those alone, use `bash tests/preview.sh`.
 
 ```sh
-bash tests/preview.sh
 make host test
 ```
 
-For the head unit, run `make -C ../sdk toolchain` once, then `make qnx qnx-check`. Signing is a separate step. See the [original build and usage notes](https://github.com/NBTFoundry/nf-gauges/blob/752836026436abde7073ce45859ffd5ed4299f11/README.md) for additional dependencies and background.
+For the head unit, run `make -C ../sdk toolchain` once, then `make module`. For local signing, check out [Manager 0.57.1](https://github.com/NBTFoundry/manager/tree/v0.57.1) in `../manager` and run `make package APP_KEY=/path/to/your-private-key.pem`. Keep private keys outside the repository. The offline kit uses an encrypted `.nbtkey` backup instead. See the [original build and usage notes](https://github.com/NBTFoundry/nf-gauges/blob/a85efaa2f28bcac911f5dc56456fb3bef8ee4e35/README.md) for additional dependencies and background.
 
 ## Roadmap
 
@@ -77,7 +87,7 @@ For the head unit, run `make -C ../sdk toolchain` once, then `make qnx qnx-check
 
 ## Credits
 
-This independent [NBT Manager](https://github.com/NBTFoundry/manager) fork starts from [NBTFoundry/nf-gauges](https://github.com/NBTFoundry/nf-gauges/tree/e99b5a01fb2ed5f9595c610af951bc3c8e4b1fb7) · [MPL-2.0](LICENSE). Original Gauges project by NBTFoundry. The bundled fonts use OFL-1.1. See [third-party notices](legal/NOTICE.txt).
+This independent [NBT Manager](https://github.com/NBTFoundry/manager) fork incorporates [NBTFoundry/nf-gauges](https://github.com/NBTFoundry/nf-gauges/tree/a85efaa2f28bcac911f5dc56456fb3bef8ee4e35) at 0.25.0 · [MPL-2.0](LICENSE). Original Gauges project by NBTFoundry. The bundled fonts use OFL-1.1. See [third-party notices](legal/NOTICE.txt).
 
 ---
 

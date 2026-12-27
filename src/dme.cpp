@@ -464,6 +464,8 @@ public:
         for (int i = 0; i < defs_.count; ++i) {
             def_channel_[defs_.defs[i].channel] = true;
         }
+        memset(standard_channel_, 0, sizeof(standard_channel_));
+        outlet_sensor_ = false;
         if (manager_) {
             state(DmeStatus::kConnecting);
             update([](DmeStatus *s) {
@@ -484,7 +486,7 @@ public:
         batch_total_ = 0;
         link_.close();
         store_->drop(kDme);
-        if (manager_ && lost && wanted() && path_ == DmeStatus::kPathMost) {
+        if (manager_ && lost && wanted() && diag_->last_via() == nbt::app::Diag::kViaMost) {
             read_independent();
         }
         if (!ok && !stopping()) {
@@ -655,6 +657,11 @@ private:
             snprintf(text, sizeof(text), "(%s)", uds_nrc_text(nrc));
         } else {
             hex(text, sizeof(text), record, n);
+            // Not in def_channel_: a standard value goes first (plan()).
+            if (definitions_add_dde(&defs_, record, n) > 0) {
+                nbt::app::log_info("dme: a DDE whose own boost target and filter values are known");
+            }
+            outlet_sensor_ = dde_outlet_sensor(record, n);
         }
         nbt::app::log_info("dme: diagnostic index %s", text);
         update([&](DmeStatus *s) { snprintf(s->index, sizeof(s->index), "%s", text); });
@@ -713,8 +720,14 @@ private:
         nbt::app::log_info("dme: standard values%s: %s", mode01_ ? " (OBD mode 01)" : "",
                            any ? list : "none");
         update([&](DmeStatus *s) {
-            snprintf(s->standard, sizeof(s->standard), "%s%s%s", any ? list : "none",
-                     !any && no_mode01_[0] ? ": " : "", any ? "" : no_mode01_);
+            // The full list is logged above. Keep only whole two-digit PIDs in the summary.
+            if (any) {
+                const int limit = static_cast<int>(sizeof(s->standard) / 3) * 3 - 1;
+                snprintf(s->standard, sizeof(s->standard), "%.*s", limit, list);
+            } else {
+                snprintf(s->standard, sizeof(s->standard), "none%s%s",
+                         no_mode01_[0] ? ": " : "", no_mode01_);
+            }
             s->standard_count = count;
             s->mode01 = mode01_;
         });
@@ -830,7 +843,13 @@ private:
         // out (and out of the batch, which one refusal would fail).
         const uint64_t now = now_ms();
         for (int i = 0; i < item_count_; ++i) {
-            if (!items_[i].dead && first_of(i)) {
+            Item &it = items_[i];
+            // A DDE's own value, read last: only when no standard one gave it.
+            if (it.def >= 0 && it.ecu == kDmeAddress && !from_file(it) &&
+                standard_channel_[defs_.defs[it.def].channel]) {
+                it.dead = true;
+            }
+            if (!it.dead && first_of(i)) {
                 const HsfzLink::Result r = read_items(i, now);
                 if (r != HsfzLink::kOk) {
                     broken(r, "first reading");
@@ -1080,6 +1099,13 @@ private:
                 value -= baro_; // 0x70 gives it absolute
             }
             put(ch, value, now);
+            standard_channel_[ch] = true;
+        }
+        // 0x78's third sensor (bit 2, F-G, 1/10 degree - 40) on a DDE where it
+        // is the one after the particulate filter, unless 0x7C gives that.
+        if (pid == 0x78 && outlet_sensor_ && size >= 7 && (data[0] & 0x04) &&
+            !def_channel_[kDpfOutTemp] && !standard_channel_[kDpfOutTemp]) {
+            put(kDpfOutTemp, (data[5] << 8 | data[6]) / 10.0f - 40.0f, now);
         }
         return k;
     }
@@ -1478,6 +1504,8 @@ private:
     int tester_index_;
     DefinitionSet defs_;
     bool def_channel_[kChannelCount];
+    bool standard_channel_[kChannelCount]; // a standard value gave it
+    bool outlet_sensor_;                   // dde_outlet_sensor()
     uint8_t supported_[32];
     char bitmaps_[7 * 12];  // the support bitmaps as read, for the log
     ObdOwners owners_;      // which standard value gives each channel

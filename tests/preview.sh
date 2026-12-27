@@ -7,7 +7,7 @@ cxx=${CXX:-c++}
 sdk=${NBT_SDK_DIR:-../sdk}
 opts=(-std=c++11 -fno-exceptions -fno-rtti -ffunction-sections -fdata-sections
       -Wl,--gc-sections -pthread -I"$sdk/include" -Isrc -O1 -Wall -Wextra)
-bridge=("$sdk"/src/{log,clock,completion,diag,diag_channel,parse}.cpp
+bridge=("$sdk"/src/{log,clock,completion,diag,diag_channel,bridge_fd,parse}.cpp
         "$sdk/src/readers/diag_wire.cpp" "$sdk/ui/text.cpp")
 "$cxx" "${opts[@]}" tests/fallback_test.cpp src/defs.cpp -o build/test-fallback
 build/test-fallback

@@ -274,6 +274,10 @@ int temperatures_last(const Sample *samples) {
     return !samples[kCatalyst].valid && samples[kExhaust].valid ? kExhaust : kCatalyst;
 }
 
+int temperatures_fourth(const Sample *samples) {
+    return !samples[kChargeAir].valid && samples[kGearboxTemp].valid ? kGearboxTemp : kChargeAir;
+}
+
 int engine_third(const Sample *samples, bool diesel) {
     if (!diesel || samples[kTiming].valid) {
         return kTiming;
@@ -287,7 +291,7 @@ void channel_range(int channel, bool diesel, float *min, float *max) {
     *max = info.max;
     if (diesel && (channel == kLambda || channel == kLambdaTarget)) {
         *min = 1.0f;
-        *max = 4.0f;
+        *max = 10.0f;
     }
 }
 
